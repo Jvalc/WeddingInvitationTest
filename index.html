@@ -65,16 +65,9 @@
 
   <div class="layer sheet" id="sheet" aria-hidden="true">
     <div id="formView">
-      <h2 id="sheetTitle">Your RSVP</h2>
-      <p class="sub" id="sheetSub"></p>
-      <form id="form">
-        <label id="nameRow">Your name<input id="name" autocomplete="name" required></label>
-        <label id="guestRow">How many people are coming, including you?<input id="guests" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
-        <label id="dietRow">Dietary needs (optional)<textarea id="diet" rows="2"></textarea></label>
-        <div class="msg" id="msg" role="status"></div>
-        <button class="btn" id="send" type="submit">Send my RSVP</button>
-        <button class="link" id="back" type="button">Back</button>
-      </form>
+      <h2 id="sheetTitle">Sending…</h2>
+      <p class="msg" id="msg" role="status"></p>
+      <button class="btn ghost" id="retry" hidden>Try again</button>
     </div>
     <div class="done" id="doneView" hidden>
       <h2 id="doneTitle"></h2>
@@ -106,8 +99,6 @@ if (token && configured) {
       if (d.ok) {
         guestName = d.name;
         $("greet").textContent = "Dear " + d.name;
-        $("name").value = d.name;
-        $("nameRow").hidden = true;      // we already know who they are
       }
     }).catch(() => {});
 }
@@ -127,47 +118,44 @@ vid.ontimeupdate = () => {
 };
 vid.onended = showCta;
 
-function openSheet(yes) {
-  attending = yes;
-  $("sheetTitle").textContent = yes ? "Wonderful!" : "We'll miss you";
-  $("sheetSub").textContent = yes ? "Just a few details so we can plan." : "Thank you for letting us know.";
-  $("guestRow").hidden = $("dietRow").hidden = !yes;
-  $("send").textContent = yes ? "Confirm my RSVP" : "Send my reply";
+function openSheet() {
   $("sheet").classList.add("open");
   $("sheet").setAttribute("aria-hidden", "false");
 }
-$("yes").onclick = () => openSheet(true);
-$("no").onclick = () => openSheet(false);
-$("back").onclick = () => { $("sheet").classList.remove("open"); $("sheet").setAttribute("aria-hidden", "true"); };
 
-$("form").onsubmit = async e => {
-  e.preventDefault();
-  const msg = $("msg"), btn = $("send");
-  if (!configured) { msg.textContent = "Demo mode: connect the ENDPOINT to save replies."; return finish(); }
-  if (!token) { msg.textContent = "Please open the personal link from your WhatsApp message."; return; }
-  btn.disabled = true; msg.textContent = "Sending…";
+async function submit(yes) {
+  attending = yes;
+  $("formView").hidden = false; $("doneView").hidden = true;
+  $("sheetTitle").textContent = "Sending…"; $("msg").textContent = ""; $("retry").hidden = true;
+  openSheet();
+  if (!configured) return finish();             // demo mode
+  if (!token) return fail("Please open the personal link from your message.");
   try {
     // text/plain avoids a CORS preflight, which Apps Script does not support
     const r = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ token, attending, guests: $("guests").value, dietary: $("diet").value })
+      body: JSON.stringify({ token, attending })
     });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error);
     finish();
-  } catch (err) {
-    msg.textContent = "That didn't send. Check your connection and try again.";
-    btn.disabled = false;
-  }
-};
+  } catch (err) { fail("That didn't send. Check your connection and try again."); }
+}
+function fail(text) {
+  $("sheetTitle").textContent = "Something went wrong";
+  $("msg").textContent = text; $("retry").hidden = false;
+}
+$("retry").onclick = () => submit(attending);
+$("yes").onclick = () => submit(true);
+$("no").onclick = () => submit(false);
 
 function finish() {
   $("formView").hidden = true;
   $("doneView").hidden = false;
-  const first = (guestName || $("name").value || "").split(" ")[0];
+  const first = guestName.split(" ")[0];
   $("doneTitle").textContent = attending ? "See you there" + (first ? ", " + first : "") : "Thank you" + (first ? ", " + first : "");
-  $("doneText").textContent = attending ? "Your RSVP is confirmed. More details to follow." : "We've noted your reply.";
+  $("doneText").textContent = attending ? "You're confirmed. Your invitation with all the details is on its way." : "We've noted your reply.";
 }
 </script>
 </body>
