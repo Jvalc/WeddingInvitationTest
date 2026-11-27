@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're invited</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wine: #3a0f1e; --wine-deep: #22080f; --ivory: #f6efe6; --rose: #e8b4b8; --ink: #2a1a1f;
+    --serif: "Cormorant Garamond", Georgia, serif; --sans: "Jost", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--wine-deep); color: var(--ivory); font-family: var(--sans); }
+  .stage { position: relative; height: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; background: var(--wine); }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .layer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); text-align: center; }
+  .cover { background: radial-gradient(ellipse at 50% 30%, #5a1a30, var(--wine-deep)); z-index: 3; transition: opacity .8s; }
+  .cover.gone { opacity: 0; pointer-events: none; }
+  .names { font-family: var(--serif); font-weight: 400; font-size: clamp(44px, 14vw, 72px); line-height: 1; }
+  .names i { color: var(--rose); }
+  .greet { font-family: var(--serif); font-style: italic; font-size: 24px; color: var(--rose); margin: 22px 0 36px; min-height: 30px; }
+  .btn { font: 500 16px var(--sans); letter-spacing: .04em; border: 0; border-radius: 999px; padding: 16px 34px; cursor: pointer;
+    background: var(--ivory); color: var(--wine); min-height: 52px; }
+  .btn:focus-visible, input:focus-visible, textarea:focus-visible, .link:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+  .btn.ghost { background: transparent; color: var(--ivory); border: 1px solid var(--rose); }
+  .cta { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 80px 24px calc(32px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(34,8,15,.85));
+    opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .9s, transform .9s; }
+  .cta.show { opacity: 1; transform: none; pointer-events: auto; }
+  .link { background: none; border: 0; color: var(--ivory); opacity: .75; font: 300 14px var(--sans); text-decoration: underline; cursor: pointer; padding: 8px; }
+  .sheet { z-index: 4; background: rgba(34,8,15,.94); justify-content: flex-start; overflow-y: auto; padding-top: 56px;
+    opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .sheet.open { opacity: 1; pointer-events: auto; }
+  .sheet h2 { font: 400 38px/1.1 var(--serif); margin-bottom: 8px; }
+  .sheet p.sub { color: var(--rose); margin-bottom: 28px; font-weight: 300; }
+  form { width: 100%; max-width: 360px; text-align: left; display: grid; gap: 18px; }
+  label { font-size: 14px; font-weight: 300; display: grid; gap: 6px; }
+  input, textarea { width: 100%; font: 400 16px var(--sans); padding: 13px 14px; border-radius: 10px; border: 1px solid rgba(246,239,230,.35);
+    background: rgba(246,239,230,.08); color: var(--ivory); }
+  .msg { font-size: 14px; color: var(--rose); min-height: 20px; text-align: center; }
+  .done h2 { font-size: 46px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- Replace invite.mp4 with your video (keep under ~15 MB). Optional: add poster="poster.jpg" -->
+  <video id="vid" src="invite.mp4" playsinline preload="auto"></video>
+
+  <div class="layer cover" id="cover">
+    <h1 class="names" id="coupleNames">Anna <i>&amp;</i> Tom</h1>
+    <p class="greet" id="greet"></p>
+    <button class="btn" id="open">Open your invitation</button>
+  </div>
+
+  <div class="cta" id="cta">
+    <button class="btn" id="yes">Yes, I'll be there</button>
+    <button class="link" id="no">Sorry, I can't make it</button>
+  </div>
+
+  <div class="layer sheet" id="sheet" aria-hidden="true">
+    <div id="formView">
+      <h2 id="sheetTitle">Your RSVP</h2>
+      <p class="sub" id="sheetSub"></p>
+      <form id="form">
+        <label id="nameRow">Your name<input id="name" autocomplete="name" required></label>
+        <label id="guestRow">How many people are coming, including you?<input id="guests" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
+        <label id="dietRow">Dietary needs (optional)<textarea id="diet" rows="2"></textarea></label>
+        <div class="msg" id="msg" role="status"></div>
+        <button class="btn" id="send" type="submit">Send my RSVP</button>
+        <button class="link" id="back" type="button">Back</button>
+      </form>
+    </div>
+    <div class="done" id="doneView" hidden>
+      <h2 id="doneTitle"></h2>
+      <p class="sub" id="doneText"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== EDIT THESE ===== */
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbzIHRywHTMNLQj23WHBz9WocU8Hd_RNfbw_XGhmi06zPESorlXWq7BVDZYMwdVzY9rF6w/exec";   // ends in /exec
+const COUPLE = "Lina & Milton";
+const SHOW_BUTTON_SECONDS_BEFORE_END = 6;
+/* ====================== */
+
+const $ = id => document.getElementById(id);
+const token = new URLSearchParams(location.search).get("g");
+const vid = $("vid");
+let guestName = "", attending = true;
+const configured = !ENDPOINT.startsWith("PASTE");
+
+$("coupleNames").innerHTML = COUPLE.replace("&", "<i>&amp;</i>");
+
+// Greet the guest by name (needs their personal link)
+if (token && configured) {
+  fetch(ENDPOINT + "?g=" + encodeURIComponent(token))
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok) {
+        guestName = d.name;
+        $("greet").textContent = "Dear " + d.name;
+        $("name").value = d.name;
+        $("nameRow").hidden = true;      // we already know who they are
+      }
+    }).catch(() => {});
+}
+
+// Cover tap = the user gesture that lets video play with sound
+$("open").onclick = () => {
+  $("cover").classList.add("gone");
+  const p = vid.play();
+  if (p) p.catch(() => showCta());
+};
+// If the video file is missing, still show the button (handy while testing)
+vid.onerror = () => setTimeout(showCta, 2500);
+
+function showCta() { $("cta").classList.add("show"); }
+vid.ontimeupdate = () => {
+  if (vid.duration && vid.currentTime >= vid.duration - SHOW_BUTTON_SECONDS_BEFORE_END) showCta();
+};
+vid.onended = showCta;
+
+function openSheet(yes) {
+  attending = yes;
+  $("sheetTitle").textContent = yes ? "Wonderful!" : "We'll miss you";
+  $("sheetSub").textContent = yes ? "Just a few details so we can plan." : "Thank you for letting us know.";
+  $("guestRow").hidden = $("dietRow").hidden = !yes;
+  $("send").textContent = yes ? "Confirm my RSVP" : "Send my reply";
+  $("sheet").classList.add("open");
+  $("sheet").setAttribute("aria-hidden", "false");
+}
+$("yes").onclick = () => openSheet(true);
+$("no").onclick = () => openSheet(false);
+$("back").onclick = () => { $("sheet").classList.remove("open"); $("sheet").setAttribute("aria-hidden", "true"); };
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const msg = $("msg"), btn = $("send");
+  if (!configured) { msg.textContent = "Demo mode: connect the ENDPOINT to save replies."; return finish(); }
+  if (!token) { msg.textContent = "Please open the personal link from your WhatsApp message."; return; }
+  btn.disabled = true; msg.textContent = "Sending…";
+  try {
+    // text/plain avoids a CORS preflight, which Apps Script does not support
+    const r = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ token, attending, guests: $("guests").value, dietary: $("diet").value })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    finish();
+  } catch (err) {
+    msg.textContent = "That didn't send. Check your connection and try again.";
+    btn.disabled = false;
+  }
+};
+
+function finish() {
+  $("formView").hidden = true;
+  $("doneView").hidden = false;
+  const first = (guestName || $("name").value || "").split(" ")[0];
+  $("doneTitle").textContent = attending ? "See you there" + (first ? ", " + first : "") : "Thank you" + (first ? ", " + first : "");
+  $("doneText").textContent = attending ? "Your RSVP is confirmed. More details to follow." : "We've noted your reply.";
+}
+</script>
+</body>
+</html>
